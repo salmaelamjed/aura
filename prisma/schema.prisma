@@ -1,0 +1,173 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullname     String
+  clerkId      String        @unique
+  type         String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  stripeId  String?  @unique @db.Text
+
+  domains      Domain[]
+  subscription Subscription? 
+  campaigns    Campaign[]
+}
+
+model Subscription { 
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan      Plans    @default(STANDARD)
+  credits   Int      @default(10)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String   @unique @db.Uuid
+}
+
+model Domain {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name             String
+  icon             String
+  user             User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String?           @db.Uuid
+  chatBot          ChatBot?
+  helpdesk         HelpDesk[]
+  filterQuestions  FilterQuestions[]
+  customer         Customer[]
+  bookings         Booking[]
+
+  products         Product[]
+  
+  @@index([userId])
+}
+
+model Product {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  image     String?  // UUID de l'image uploadée (ou URL si tu veux)
+  price     Int      // en centimes → 5000 = 50.00 €
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relation avec le Domain (un domaine a plusieurs produits)
+  domain    Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domainId  String   @db.Uuid
+
+  @@index([domainId])
+}
+
+model ChatBot {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  welcomeMessage  String?
+  icon            String?
+  domain          Domain?  @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domainId        String?  @unique @db.Uuid
+}
+
+model HelpDesk {
+  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question String
+  answer   String
+  domain   Domain? @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domainId String? @db.Uuid
+}
+
+model FilterQuestions {
+  id        String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question  String
+  answered  String?
+  domain    Domain? @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domainId  String? @db.Uuid
+}
+
+model CustomerResponses {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question    String
+  answered    String?
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId  String   @db.Uuid
+}
+
+model Customer {
+  id         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String?
+  domain     Domain?           @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domainId   String?           @db.Uuid
+  questions  CustomerResponses[]
+  chatRoom   ChatRoom[]
+  bookings   Booking[]
+}
+
+model Campaign {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  template   String?
+  customers   String[] // tableau d'emails ou d'ID de customers (tu choisiras plus tard)
+  createdAt   DateTime @default(now())
+
+  // Relation avec l'utilisateur (owner)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String   @db.Uuid
+
+  @@index([userId])
+}
+
+model Booking {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  domainId   String   @db.Uuid
+  customerId String   @db.Uuid
+  slot       String   // ex: "10:00-10:30"
+  date       DateTime
+  email      String
+  createdAt  DateTime @default(now())
+
+  // Relations
+  domain     Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([domainId])
+  @@index([date, slot])           
+  @@index([customerId])
+}
+
+model ChatRoom {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  live       Boolean      @default(false)
+  mailed     Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  customer   Customer?    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String?      @db.Uuid
+  message    ChatMessage[]
+}
+
+model ChatMessage {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  message    String
+  seen       Boolean
+  role       Role?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  chatRoom   ChatRoom? @relation(fields: [chatRoomId], references: [id], onDelete: Cascade)
+  chatRoomId String?   @db.Uuid
+}
+
+enum Plans {
+  STANDARD
+  PRO
+  ULTIMATE
+}
+
+enum Role {
+  OWNER
+  CUSTOMER
+}

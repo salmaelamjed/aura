@@ -1,0 +1,77 @@
+"use client"
+
+import { Card, CardContent, CardDescription } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+import { User } from 'lucide-react'
+import React from 'react'
+import { FieldValues, UseFormRegister } from 'react-hook-form'
+
+type Props={
+    value: string
+    title: string
+    text: string
+    register:UseFormRegister<FieldValues>
+    userType:'owner'| 'student'
+    setUserType:React.Dispatch<React.SetStateAction<'owner'|'student'>>
+}
+const UserTypeCard = ({
+    register,
+    setUserType,
+    text,
+    title,
+    userType,
+    value
+
+}:Props) => {
+  return (
+   <Label htmlFor={value}>
+    <Card
+    className={cn(
+        'wfull cursor-pointer',
+        userType==value && 'border-violet-400'
+    )}>
+        <CardContent className='flex justify-between p-2'>
+            <div className="items-center flex gap-3">
+                <Card 
+                className={cn(
+               'justify-center p-3',
+                userType ==value && 'border-violet-400'
+            )}>
+                <User
+                 size={30}
+                 className={cn(
+                userType ==value ? 'text-violet-400' : 'text-gray-400'
+            )}/>
+            </Card>
+            <div className="">
+                <CardDescription className='font-bold text-black'>{title}</CardDescription>
+                <CardDescription className='font-light'>{text}</CardDescription>
+
+            </div>
+            </div>
+            <div>
+           <div className={cn(
+            'w-4 h-4 rounded-full',
+            userType ==value ? 'bg-purple' : 'bg-platinium'
+            )}>
+
+            <Input
+            {...register('type',{
+                onChange:(event)=>setUserType(event.target.value),
+            })}
+            value={value}
+            id={value}
+            className='hidden'
+            type='radio'
+            />
+            </div>
+            </div>
+        </CardContent>
+    </Card>
+   </Label>
+  )
+}
+
+export default UserTypeCard
